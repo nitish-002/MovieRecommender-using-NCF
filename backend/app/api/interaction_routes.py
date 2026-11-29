@@ -20,6 +20,7 @@ from app.config import settings
 from app.services.db import get_db, User, UserInteraction
 from app.services.model_service import ModelService
 from app.services.movie_service import MovieService
+from app.services.tmdb_service import TMDBService
 from app.api.auth_routes import get_current_user
 
 router = APIRouter()
@@ -170,24 +171,23 @@ async def get_user_interactions(
     liked_ids: List[int] = []
     seen_ids: List[int] = []
 
+    raw_items = []
     for item in interactions:
         meta = MovieService.get_movie_by_id(item.movie_id)
-        title = meta["title"] if meta else None
-        genres = meta["genres"] if meta else None
-
-        items.append(
-            InteractionItem(
-                id=item.id,
-                movie_id=item.movie_id,
-                interaction_type=item.interaction_type,
-                title=title,
-                genres=genres,
-            )
-        )
+        raw_items.append({
+            "id": item.id,
+            "movie_id": item.movie_id,
+            "interaction_type": item.interaction_type,
+            "title": meta["title"] if meta else None,
+            "genres": meta["genres"] if meta else None,
+        })
         if item.interaction_type == "liked":
             liked_ids.append(item.movie_id)
         elif item.interaction_type == "seen":
             seen_ids.append(item.movie_id)
+
+    await TMDBService.enrich_movies(raw_items)
+    items = [InteractionItem(**raw) for raw in raw_items]
 
     return UserInteractionsResponse(
         interactions=items,
@@ -217,6 +217,7 @@ async def surrogate_recommend(request: SurrogateRecommendRequest):
             excluded_movie_ids=excluded,
             top_n=request.top_n,
         )
+        await TMDBService.enrich_movies(recommendations)
         return RecommendationResponse(
             user_id=0,
             model_version=ModelService.get_model_version(),

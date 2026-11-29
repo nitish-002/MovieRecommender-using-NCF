@@ -6,6 +6,7 @@ class MovieBase(BaseModel):
     movie_id: int
     title: str
     genres: List[str] = []
+    poster_url: Optional[str] = None
 
 
 class MovieSearchResult(MovieBase):
@@ -18,6 +19,7 @@ class RecommendationItem(BaseModel):
     title: str
     genres: List[str]
     score: float
+    poster_url: Optional[str] = None
 
 
 class RecommendationResponse(BaseModel):
@@ -71,6 +73,7 @@ class InteractionItem(BaseModel):
     interaction_type: str
     title: Optional[str] = None
     genres: Optional[List[str]] = None
+    poster_url: Optional[str] = None
 
 
 class UserInteractionsResponse(BaseModel):

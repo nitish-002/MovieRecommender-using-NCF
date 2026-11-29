@@ -14,6 +14,7 @@ from app.schemas import (
 )
 from app.services.model_service import ModelService
 from app.services.movie_service import MovieService
+from app.services.tmdb_service import TMDBService
 from app.services.db import User, UserInteraction, get_db
 from app.api.auth_routes import get_current_user
 
@@ -56,6 +57,7 @@ async def get_recommendations(
                 excluded_movie_ids=excluded_ids,
                 top_n=top_n,
             )
+            await TMDBService.enrich_movies(recommendations)
             return RecommendationResponse(
                 user_id=current_user.id,
                 model_version=ModelService.get_model_version(),
@@ -71,6 +73,7 @@ async def get_recommendations(
     if user_id is not None and ModelService.validate_user(user_id):
         try:
             recommendations = ModelService.recommend_top_n(user_id, top_n)
+            await TMDBService.enrich_movies(recommendations)
             return RecommendationResponse(
                 user_id=user_id,
                 model_version=ModelService.get_model_version(),
@@ -97,6 +100,7 @@ async def search_movies(
     limit: int = Query(default=20, ge=1, le=100),
 ):
     movies = MovieService.search_movies(query, limit)
+    await TMDBService.enrich_movies(movies)
     return [MovieSearchResult(**movie) for movie in movies]
 
 
@@ -186,4 +190,7 @@ async def get_movie(movie_id: int):
     movie = MovieService.get_movie_by_id(movie_id)
     if movie is None:
         raise HTTPException(status_code=404, detail=f"Movie {movie_id} not found")
+    poster_url = await TMDBService.get_poster_url(movie_id)
+    if poster_url:
+        movie["poster_url"] = poster_url
     return MovieSearchResult(**movie)

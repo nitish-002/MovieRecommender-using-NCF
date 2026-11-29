@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     secret_key: str = "your-secret-key-change-in-production"
     access_token_expire_days: int = 7
     cors_origins: str = "*"
+    tmdb_api_key: str = ""
+    tmdb_read_access_token: str = ""
 
     @field_validator("database_url", mode="before")
     @classmethod

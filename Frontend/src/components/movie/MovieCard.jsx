@@ -18,6 +18,7 @@ export function MovieCard({
 }) {
   const [predicting, setPredicting] = useState(false)
   const [isSaved, setIsSaved] = useState(false)
+  const [imgError, setImgError] = useState(false)
 
   if (!movie) {
     return <LoadingSkeleton variant="poster" className="aspect-[2/3]" />
@@ -67,15 +68,13 @@ export function MovieCard({
       aria-label={`View details for ${movie.title}`}
     >
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-surface">
-        {movie.poster_url ? (
+        {movie.poster_url && !imgError ? (
           <img
             src={movie.poster_url}
             alt={movie.title}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             loading="lazy"
-            onError={(e) => {
-              e.currentTarget.style.display = 'none'
-            }}
+            onError={() => setImgError(true)}
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center p-4 bg-gradient-to-br from-surface to-card text-center">
